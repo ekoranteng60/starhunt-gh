@@ -68,7 +68,7 @@ As a **fake agent**, I want to **pose as a scout** so I can **contact young play
 As an **attacker**, I want to **brute-force a player's password by trying many combinations** so I can **take over their account**.
 
 **Mitigation criteria**
-- Passwords must be at least 8 characters and cannot be common passwords (Django password validators).
+- Passwords must be at least 8 characters and cannot be common passwords.
 - Passwords are stored hashed, never in plain text.
 - Login errors do not reveal whether the username exists.
 - An account is locked out for a period of time after repeated failed logins.
@@ -94,7 +94,7 @@ As an **attacker**, I want to **post a harmful website as my highlight link** so
 As an **attacker**, I want to **put a script in my profile name or team field** so I can **steal the session of any scout who views my profile**.
 
 **Mitigation criteria**
-- All text entered by users is escaped before it is shown on a page (Django template auto-escaping stays on).
+- All text entered by users is cleaned before it is shown on a page (Django handles it automatically).
 - Text fields have maximum lengths.
 - Position, region, and preferred foot only accept values from fixed lists.
 

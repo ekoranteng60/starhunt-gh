@@ -140,3 +140,23 @@ class PlayerProfile(models.Model):
     def __str__(self):
     # Show the player's name when viewing profiles in Django admin.
         return self.full_name
+
+class Account(models.Model):
+    """
+    Stores what kind of user someone is.
+    Scouts must be verified by an admin before they can search players.
+    """
+
+    ROLE_CHOICES = [
+        ("player", "Player"),
+        ("scout", "Scout"),
+        ("guardian", "Guardian"),
+    ]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES)
+    is_verified = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.user.username} ({self.role})"
+ 
