@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}StarHunt Gh{% endblock %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
+        header { background: #006B3F; color: #FCD116; padding: 12px 20px;
+                 display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #fff; }
+        main { max-width: 600px; margin: 30px auto; background: #fff;
+               padding: 24px; border-radius: 8px; }
+        button { background: #CE1126; color: #fff; border: none;
+                 padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+        .errorlist { color: #CE1126; }
+    </style>
+</head>
+<body>
+    <header>
+        <strong>StarHunt Gh</strong>
+        <nav>
+            {% if user.is_authenticated %}
+                {{ user.username }}
+                <form method="post" action="{% url 'logout' %}" style="display:inline">
+                    {% csrf_token %}
+                    <button type="submit">Log out</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Log in</a> |
+                <a href="{% url 'signup' %}">Sign up</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
