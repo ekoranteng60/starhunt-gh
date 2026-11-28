@@ -1,8 +1,11 @@
+from datetime import date
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 
-from .models import Account
+from .models import Account, PlayerProfile
+
 
 
 class SignUpForm(UserCreationForm):
@@ -21,3 +24,22 @@ class SignUpForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email
+
+class PlayerProfileForm(forms.ModelForm):
+    """Form a player uses to create or edit their own profile."""
+
+    class Meta:
+        model = PlayerProfile
+        exclude = ("user", "guardian_approved", "created_at")
+        widgets = {"date_of_birth": forms.DateInput(attrs={"type": "date"})}
+
+    def clean_date_of_birth(self):
+        # Make sure the date of birth is realistic for a young player
+        dob = self.cleaned_data["date_of_birth"]
+        today = date.today()
+        age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+        if dob > today:
+            raise forms.ValidationError("Date of birth can't be in the future.")
+        if age < 10 or age > 35:
+            raise forms.ValidationError("Players must be between 10 and 35 years old.")
+        return dob

@@ -5,6 +5,9 @@
 
 {% if account %}
     <p>You are signed in as a <strong>{{ account.get_role_display }}</strong>.</p>
+    {% if account.role == "player" %}
+        <p><a href="{% url 'my_profile' %}">Go to my profile</a></p>
+    {% endif %}
     {% if account.role == "scout" and not account.is_verified %}
         <p>Your scout account is waiting for admin verification.</p>
     {% endif %}
