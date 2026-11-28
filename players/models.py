@@ -1,3 +1,4 @@
+from datetime import date
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -136,6 +137,13 @@ class PlayerProfile(models.Model):
 
     # Automatically records when the player's profile was created.
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def age(self):
+        # Work out the player's age from their date of birth
+        today = date.today()
+        dob = self.date_of_birth
+        return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
 
     def __str__(self):
     # Show the player's name when viewing profiles in Django admin.

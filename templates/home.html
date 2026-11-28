@@ -8,10 +8,15 @@
     {% if account.role == "player" %}
         <p><a href="{% url 'my_profile' %}">Go to my profile</a></p>
     {% endif %}
-    {% if account.role == "scout" and not account.is_verified %}
-        <p>Your scout account is waiting for admin verification.</p>
+    {% if account.role == "scout" %}
+        {% if account.is_verified %}
+            <p><a href="{% url 'scout_search' %}">Search players</a></p>
+        {% else %}
+            <p>Your scout account is waiting for admin verification.</p>
+        {% endif %}
     {% endif %}
 {% else %}
     <p>You are signed in as an administrator.</p>
+    <p><a href="{% url 'scout_search' %}">Search players</a> | <a href="/admin/">Admin panel</a></p>
 {% endif %}
 {% endblock %}
