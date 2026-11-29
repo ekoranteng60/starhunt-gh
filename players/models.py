@@ -134,6 +134,9 @@ class PlayerProfile(models.Model):
 
     # Used to record whether a parent or guardian has approved the profile.
     guardian_approved = models.BooleanField(default=False)
+     # Email of the parent/guardian who must approve players under 18
+    guardian_email = models.EmailField(blank=True)
+
 
     # Automatically records when the player's profile was created.
     created_at = models.DateTimeField(auto_now_add=True)
@@ -144,6 +147,11 @@ class PlayerProfile(models.Model):
         today = date.today()
         dob = self.date_of_birth
         return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+    @property
+    def is_minor(self):
+        return self.age < 18
+
 
     def __str__(self):
     # Show the player's name when viewing profiles in Django admin.

@@ -43,3 +43,25 @@ class PlayerProfileForm(forms.ModelForm):
         if age < 10 or age > 35:
             raise forms.ValidationError("Players must be between 10 and 35 years old.")
         return dob
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean(self):
+        cleaned = super().clean()
+        dob = cleaned.get("date_of_birth")
+        guardian_email = (cleaned.get("guardian_email") or "").lower()
+
+        # Players under 18 must name a guardian
+        if dob:
+            today = date.today()
+            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+            if age < 18 and not guardian_email:
+                self.add_error("guardian_email", "Players under 18 must give a parent or guardian's email.")
+
+        # A player can't approve themselves
+        if guardian_email and self.user and guardian_email == (self.user.email or "").lower():
+            self.add_error("guardian_email", "You can't use your own email as your guardian's email.")
+
+        return cleaned

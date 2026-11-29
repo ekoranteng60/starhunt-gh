@@ -1,7 +1,8 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from .forms import PlayerProfileForm, SignUpForm
 from .models import POSITION_CHOICES, REGION_CHOICES, Account, PlayerProfile
@@ -36,18 +37,24 @@ def my_profile(request):
         return HttpResponseForbidden("Only players can have a player profile.")
 
     profile = PlayerProfile.objects.filter(user=request.user).first()
+    old_guardian = profile.guardian_email if profile else None
 
     if request.method == "POST":
-        form = PlayerProfileForm(request.POST, instance=profile)
+        form = PlayerProfileForm(request.POST, instance=profile, user=request.user)
         if form.is_valid():
             profile = form.save(commit=False)
             profile.user = request.user  # always the logged-in user
+            if not profile.is_minor:
+                profile.guardian_approved = True  # adults don't need approval
+            elif profile.guardian_email != old_guardian:
+                profile.guardian_approved = False  # a new guardian must approve
             profile.save()
             return redirect("my_profile")
     else:
-        form = PlayerProfileForm(instance=profile)
+        form = PlayerProfileForm(instance=profile, user=request.user)
 
     return render(request, "players/my_profile.html", {"form": form, "profile": profile})
+
 
 @login_required
 def scout_search(request):
@@ -75,3 +82,32 @@ def scout_search(request):
         "selected_position": position,
         "selected_region": region,
     })
+
+@login_required
+def guardian_dashboard(request):
+    """Guardians see the profiles that named them."""
+    account = Account.objects.filter(user=request.user).first()
+    if not account or account.role != "guardian" or not request.user.email:
+        return HttpResponseForbidden("Only guardians can view this page.")
+
+    children = PlayerProfile.objects.filter(guardian_email__iexact=request.user.email)
+    return render(request, "players/guardian.html", {"children": children})
+
+
+@login_required
+@require_POST
+def guardian_decide(request, profile_id):
+    """Approve or decline a child's profile."""
+    account = Account.objects.filter(user=request.user).first()
+    if not account or account.role != "guardian" or not request.user.email:
+        return HttpResponseForbidden("Only guardians can approve profiles.")
+
+    # Only the guardian named on THIS profile can change it
+    profile = get_object_or_404(
+        PlayerProfile, id=profile_id, guardian_email__iexact=request.user.email
+    )
+    profile.guardian_approved = request.POST.get("decision") == "approve"
+    profile.save()
+    return redirect("guardian_dashboard")
+
+

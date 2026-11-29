@@ -15,6 +15,9 @@
             <p>Your scout account is waiting for admin verification.</p>
         {% endif %}
     {% endif %}
+    {% if account.role == "guardian" %}
+        <p><a href="{% url 'guardian_dashboard' %}">Review my child's profile</a></p>
+    {% endif %}
 {% else %}
     <p>You are signed in as an administrator.</p>
     <p><a href="{% url 'scout_search' %}">Search players</a> | <a href="/admin/">Admin panel</a></p>

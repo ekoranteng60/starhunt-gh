@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Guardian approvals | StarHunt Gh{% endblock %}
+
+{% block content %}
+<h2>Your child's profile</h2>
+
+{% for child in children %}
+    <div style="border:1px solid #ddd; border-radius:6px; padding:12px; margin-bottom:12px;">
+        <p><strong>{{ child.full_name }}</strong>, age {{ child.age }}</p>
+        <p>{{ child.get_position_display }} · {{ child.get_region_display }} · {{ child.current_team }}</p>
+        <p>Status:
+            {% if child.guardian_approved %}<strong style="color:#006B3F;">Approved</strong>
+            {% else %}<strong style="color:#CE1126;">Not approved</strong>{% endif %}
+        </p>
+        <form method="post" action="{% url 'guardian_decide' child.id %}">
+            {% csrf_token %}
+            <button type="submit" name="decision" value="approve">Approve</button>
+            <button type="submit" name="decision" value="decline" style="background:#555;">Decline</button>
+        </form>
+    </div>
+{% empty %}
+    <p>No player profiles list your email as their guardian.</p>
+{% endfor %}
+{% endblock %}
