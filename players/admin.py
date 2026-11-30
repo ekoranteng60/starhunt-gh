@@ -14,3 +14,4 @@ class PlayerProfileAdmin(admin.ModelAdmin):
 class AccountAdmin(admin.ModelAdmin):
     list_display = ("user", "role", "is_verified")
     list_filter = ("role", "is_verified")
+    
