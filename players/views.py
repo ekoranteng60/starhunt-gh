@@ -3,6 +3,9 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.contrib.auth.views import LoginView
+from django.core.cache import cache
+
 
 from .forms import PlayerProfileForm, SignUpForm
 from .models import POSITION_CHOICES, REGION_CHOICES, Account, PlayerProfile
@@ -109,5 +112,38 @@ def guardian_decide(request, profile_id):
     profile.guardian_approved = request.POST.get("decision") == "approve"
     profile.save()
     return redirect("guardian_dashboard")
+
+MAX_FAILED_LOGINS = 5
+LOCKOUT_SECONDS = 15 * 60  # 15 minutes
+
+
+def lockout_key(username):
+    # One counter per username (not case-sensitive)
+    return f"login-fails:{(username or '').lower()}"
+
+
+class LockoutLoginView(LoginView):
+    """Login page that locks a username after 5 failed attempts (Mis-user Scenario 2)."""
+
+    def post(self, request, *args, **kwargs):
+        key = lockout_key(request.POST.get("username"))
+        if cache.get(key, 0) >= MAX_FAILED_LOGINS:
+            # Locked: refuse even the correct password
+            return render(request, "registration/login.html", {
+                "form": self.get_form_class()(request),
+                "locked": True,
+            }, status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        # Wrong password: add one to the counter
+        key = lockout_key(form.data.get("username"))
+        cache.set(key, cache.get(key, 0) + 1, LOCKOUT_SECONDS)
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        # Correct password: reset the counter
+        cache.delete(lockout_key(form.get_user().username))
+        return super().form_valid(form)
 
 

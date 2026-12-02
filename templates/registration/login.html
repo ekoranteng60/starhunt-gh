@@ -11,3 +11,7 @@
 </form>
 <p>No account? <a href="{% url 'signup' %}">Sign up</a></p>
 {% endblock %}
+
+{% if locked %}
+    <p style="color:#CE1126;"><strong>Too many failed login attempts. Please try again in 15 minutes.</strong></p>
+{% endif %}

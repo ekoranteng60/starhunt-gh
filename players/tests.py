@@ -3,6 +3,8 @@ from datetime import date
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.core.cache import cache
+
 
 from .models import Account, PlayerProfile
 
@@ -253,3 +255,24 @@ class GuardianApprovalTests(TestCase):
         """Expected: a player can't open the guardian page (403)."""
         self.client.login(username="kid", password=PASSWORD)
         self.assertEqual(self.client.get(reverse("guardian_dashboard")).status_code, 403)
+
+
+class LoginLockoutTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        make_user("locked", "player")
+
+    def test_account_locks_after_five_failed_logins(self):
+        """Expected: after 5 wrong passwords, even the right password is refused (429)."""
+        for _ in range(5):
+            self.client.post(reverse("login"), {"username": "locked", "password": "wrong"})
+        response = self.client.post(reverse("login"), {"username": "locked", "password": PASSWORD})
+        self.assertEqual(response.status_code, 429)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_successful_login_resets_counter(self):
+        """Expected: a correct login before the limit clears the failed attempts."""
+        for _ in range(4):
+            self.client.post(reverse("login"), {"username": "locked", "password": "wrong"})
+        response = self.client.post(reverse("login"), {"username": "locked", "password": PASSWORD})
+        self.assertRedirects(response, reverse("home"))
